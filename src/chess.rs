@@ -27,7 +27,7 @@ impl Default for CastleFlags {
 
 #[repr(u8)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Piece {
+pub enum Piece {
     WPawn,
     WKnight,
     WBishop,
@@ -66,7 +66,8 @@ impl Piece {
         }
     }
 
-    pub(crate) fn color(self) -> Color {
+    #[must_use]
+    pub fn color(self) -> Color {
         match self {
             Piece::WPawn
             | Piece::WKnight
@@ -83,7 +84,8 @@ impl Piece {
         }
     }
 
-    pub(crate) fn from_promotion(prm: Promotion, color: Color) -> Piece {
+    #[must_use]
+    pub fn from_promotion(prm: Promotion, color: Color) -> Piece {
         match (prm, color) {
             (Promotion::Knight, Color::White) => Piece::WKnight,
             (Promotion::Bishop, Color::White) => Piece::WBishop,
@@ -163,7 +165,7 @@ impl Iterator for BoardIter {
 
 #[repr(transparent)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) struct Board([Option<Piece>; 64]);
+pub struct Board([Option<Piece>; 64]);
 
 impl Default for Board {
     #[rustfmt::skip]
@@ -231,7 +233,6 @@ impl Board {
 
             if empty_count != 0 {
                 str.push_str(&empty_count.to_string());
-                empty_count = 0;
             }
 
             if y != 0 {
@@ -242,7 +243,8 @@ impl Board {
         str
     }
 
-    pub(crate) fn find_king(&self, player: Color) -> Option<Pos> {
+    #[must_use]
+    pub fn find_king(&self, player: Color) -> Option<Pos> {
         for (x, y) in BoardIter::default() {
             let Some(piece) = self[(x, y)] else {
                 continue;
@@ -274,7 +276,7 @@ impl IndexMut<(isize, isize)> for Board {
 // this represents the square that the pawn which is peforming en passant can move to
 #[repr(u8)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum EnPassant {
+pub enum EnPassant {
     A3,
     B3,
     C3,
@@ -294,7 +296,8 @@ pub(crate) enum EnPassant {
 }
 
 impl EnPassant {
-    pub(crate) fn location(self) -> Pos {
+    #[must_use]
+    pub fn location(self) -> Pos {
         match self {
             EnPassant::A3 => (0, 2),
             EnPassant::B3 => (1, 2),
@@ -367,7 +370,8 @@ impl EnPassant {
         Some(ret)
     }
 
-    pub(crate) fn pawn_lost_pos(self) -> Pos {
+    #[must_use]
+    pub fn pawn_lost_pos(self) -> Pos {
         let (x, mut y) = self.location();
 
         if y == 5 {
@@ -382,7 +386,7 @@ impl EnPassant {
 
 #[repr(u8)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Color {
+pub enum Color {
     White,
     Black,
 }
@@ -399,12 +403,12 @@ impl Not for Color {
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) struct Game {
-    pub(crate) board: Board,
+pub struct Game {
+    pub board: Board,
     // clears after every move
-    pub(crate) en_passant: Option<EnPassant>,
+    pub en_passant: Option<EnPassant>,
     castle: CastleFlags,
-    pub(crate) turn: Color,
+    pub turn: Color,
     // resets on pawn move
     hm_clock: u8,
     fm_clock: u16,
@@ -425,7 +429,7 @@ impl Default for Game {
 
 #[repr(u8)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Promotion {
+pub enum Promotion {
     Knight,
     Bishop,
     Rook,
@@ -434,7 +438,7 @@ pub(crate) enum Promotion {
 
 #[repr(u8)]
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum MoveResult {
+pub enum MoveResult {
     Valid,
     Check,
     Checkmate,
@@ -446,7 +450,8 @@ pub(crate) enum MoveResult {
 }
 
 impl MoveResult {
-    pub(crate) fn is_ok(self) -> bool {
+    #[must_use]
+    pub fn is_ok(self) -> bool {
         match self {
             MoveResult::Valid
             | MoveResult::Check
@@ -467,7 +472,8 @@ enum Legality {
 
 impl Game {
     // creates fen representation of game
-    pub(crate) fn as_fen(&self) -> String {
+    #[must_use]
+    pub fn as_fen(&self) -> String {
         let mut fen = self.board.into_fen_board();
 
         fen.push(' ');
@@ -520,7 +526,7 @@ impl Game {
     }
 
     #[allow(unused)]
-    pub(crate) fn from_fen(fen: impl AsRef<str>) -> Option<Self> {
+    pub fn from_fen(fen: impl AsRef<str>) -> Option<Self> {
         let mut parts = fen.as_ref().split(' ');
 
         let board = parts.next()?;
@@ -756,7 +762,13 @@ impl Game {
         MoveResult::Valid
     }
 
-    pub(crate) fn is_in_check(&self, player: Color) -> bool {
+    /// Checks if a semi-legal move can take the king for a certain color.
+    ///
+    /// # Panics
+    ///
+    /// Panics if board does not have a king of 'player' color.
+    #[must_use]
+    pub fn is_in_check(&self, player: Color) -> bool {
         // Uses is_legal to see if player can check another,
         // as you don't actually take (the king) in a check, just threaten to do so, so pins don't matter.
         // both players can't be in check, so we assume the opponent of the 'player' is not in check
@@ -800,7 +812,8 @@ impl Game {
 
     // draw, insufficient material and 50 move rule
     // stalemate is NOT INCLUDED
-    pub(crate) fn is_draw(&self) -> bool {
+    #[must_use]
+    pub fn is_draw(&self) -> bool {
         if self.hm_clock == 100 {
             return true;
         }
@@ -845,7 +858,8 @@ impl Game {
         }
     }
 
-    pub(crate) fn is_in_checkmate(&self, player: Color) -> bool {
+    #[must_use]
+    pub fn is_in_checkmate(&self, player: Color) -> bool {
         if !self.is_in_check(player) {
             return false;
         }
@@ -866,7 +880,8 @@ impl Game {
         true
     }
 
-    pub(crate) fn is_stalemate(&self) -> bool {
+    #[must_use]
+    pub fn is_stalemate(&self) -> bool {
         if self.is_in_check(self.turn) {
             return false;
         }
@@ -887,6 +902,7 @@ impl Game {
         true
     }
 
+    #[must_use]
     fn is_legal(&self, from: Pos, to: Pos) -> Legality {
         let legal = self.is_legal_checkless(from, to, Some(Promotion::Queen)) == MoveResult::Valid;
 
@@ -907,7 +923,8 @@ impl Game {
         }
     }
 
-    pub(crate) fn all_legal_moves(&self, start: Pos) -> Vec<Pos> {
+    #[must_use]
+    pub fn all_legal_moves(&self, start: Pos) -> Vec<Pos> {
         let Some(piece) = self.board[start] else {
             return Vec::new();
         };
@@ -1014,7 +1031,8 @@ impl Game {
         list
     }
 
-    pub(crate) fn is_legal_move(
+    #[must_use]
+    pub fn is_legal_move(
         &self,
         from: Pos,
         to: Pos,
@@ -1064,7 +1082,7 @@ impl Game {
         }
     }
 
-    pub(crate) fn move_checked(
+    pub fn move_checked(
         &mut self,
         from: Pos,
         to: Pos,
@@ -1178,7 +1196,7 @@ impl Game {
         true
     }
 
-    pub(crate) fn get_move_effects(
+    pub fn get_move_effects(
         &mut self,
         from: Pos,
         to: Pos,
@@ -1231,14 +1249,14 @@ impl Game {
 
 pub type PieceMove = (Pos, Pos, Piece);
 
-pub(crate) struct MoveEffects {
+pub struct MoveEffects {
     // if a piece is taken, including en passant
-    pub(crate) lost_piece: Option<(Pos, Piece)>,
+    pub lost_piece: Option<(Pos, Piece)>,
 
     // only 2 if castle
-    pub(crate) piece_moves: (PieceMove, Option<PieceMove>),
+    pub piece_moves: (PieceMove, Option<PieceMove>),
 
     // this is for promotion
     // Position of promotion, Piece that promoted, Piece that was promoted to
-    pub(crate) gained_piece: Option<(Pos, Piece, Piece)>,
+    pub gained_piece: Option<(Pos, Piece, Piece)>,
 }

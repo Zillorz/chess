@@ -17,27 +17,28 @@ pub struct ThreadedUci {
     // handle: JoinHandle<()>
 }
 
-pub(crate) enum Message {
+pub enum Message {
     RecommendMove(Game, Limits),
 }
 
-pub(crate) enum ResultMessage {
+pub enum ResultMessage {
     Result((Pos, Pos, Option<Promotion>, String)),
 }
 
 impl ThreadedUci {
-    pub(crate) fn new() -> Self {
+    #[must_use]
+    pub fn new() -> Self {
         let (s, rx) = std::sync::mpsc::channel();
         let (s2, rx2) = std::sync::mpsc::channel();
 
         let _thread = std::thread::spawn(move || {
-            let mut uci = Uci::new();
+            let mut uci = Uci::default();
 
             while let Ok(message) = rx.recv() {
                 match message {
                     Message::RecommendMove(game, limits) => {
                         let ret = uci.recommend_move(&game, limits);
-                        s2.send(ResultMessage::Result(ret)).unwrap();
+                        let _ = s2.send(ResultMessage::Result(ret));
                     }
                 }
             }
@@ -51,12 +52,13 @@ impl ThreadedUci {
     }
 
     #[allow(unused)]
-    pub(crate) fn new_delay(min_time: Duration) -> Self {
+    #[must_use]
+    pub fn new_delay(min_time: Duration) -> Self {
         let (s, rx) = std::sync::mpsc::channel();
         let (s2, rx2) = std::sync::mpsc::channel();
 
         let _thread = std::thread::spawn(move || {
-            let mut uci = Uci::new();
+            let mut uci = Uci::default();
 
             while let Ok(message) = rx.recv() {
                 match message {
@@ -68,7 +70,7 @@ impl ThreadedUci {
                             std::thread::sleep(duration);
                         }
 
-                        s2.send(ResultMessage::Result(ret)).unwrap();
+                        let _ = s2.send(ResultMessage::Result(ret));
                     }
                 }
             }
@@ -81,18 +83,30 @@ impl ThreadedUci {
         }
     }
 
-    pub(crate) fn recommend_move(&self, game: Game, limits: Limits) {
+    /// Recommends a move for the parameter game with the UCI engine with the given limits.
+    ///
+    /// # Panics
+    ///
+    /// Panics if cannot send message to UCI.
+    pub fn recommend_move(&self, game: Game, limits: Limits) {
         self.sender
             .send(Message::RecommendMove(game, limits))
             .unwrap();
     }
 
-    pub(crate) fn try_result(&self) -> Option<(Pos, Pos, Option<Promotion>, String)> {
+    #[must_use]
+    pub fn try_result(&self) -> Option<(Pos, Pos, Option<Promotion>, String)> {
         if let Ok(ResultMessage::Result(ret)) = self.receiver.try_recv() {
             return Some(ret);
         }
 
         None
+    }
+}
+
+impl Default for ThreadedUci {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -103,34 +117,12 @@ pub struct Uci {
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 impl Uci {
-    #[cfg(windows)]
-    pub(crate) fn new() -> Self {
-        let mut child = Command::new("cmd")
-            .args(["/C", "uci.bat"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdout(Stdio::piped())
-            .stdin(Stdio::piped())
-            .spawn()
-            .unwrap();
-
-        writeln!(child.stdin.as_mut().unwrap(), "uci").unwrap();
-        Uci { process: child }
-    }
-
-    #[cfg(unix)]
-    pub(crate) fn new() -> Self {
-        let mut child = Command::new("bash")
-            .args(["uci.sh"])
-            .stdout(Stdio::piped())
-            .stdin(Stdio::piped())
-            .spawn()
-            .unwrap();
-
-        writeln!(child.stdin.as_mut().unwrap(), "uci").unwrap();
-        Uci { process: child }
-    }
-
-    pub(crate) fn recommend_move(
+    /// Recommends a move for the parameter game with the UCI engine with the given limits.
+    ///
+    /// # Panics
+    ///
+    /// Panics if UCI stdin is unreadable.
+    pub fn recommend_move(
         &mut self,
         game: &Game,
         limits: Limits,
@@ -180,6 +172,35 @@ impl Uci {
     }
 }
 
+impl Default for Uci {
+    #[cfg(windows)]
+    fn default() -> Self {
+        let mut child = Command::new("cmd")
+            .args(["/C", "uci.bat"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdout(Stdio::piped())
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+
+        writeln!(child.stdin.as_mut().unwrap(), "uci").unwrap();
+        Uci { process: child }
+    }
+
+    #[cfg(unix)]
+    fn default() -> Self {
+        let mut child = Command::new("bash")
+            .args(["uci.sh"])
+            .stdout(Stdio::piped())
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+
+        writeln!(child.stdin.as_mut().unwrap(), "uci").unwrap();
+        Uci { process: child }
+    }
+}
+
 #[derive(Default, Copy, Clone)]
 pub struct Limits {
     time: Option<NonZeroU64>,
@@ -191,21 +212,25 @@ pub struct Limits {
 }
 
 impl Limits {
+    #[must_use]
     pub fn time(mut self, time: u64) -> Self {
         self.time = NonZeroU64::new(time);
         self
     }
 
+    #[must_use]
     pub fn depth(mut self, depth: u8) -> Self {
         self.depth = NonZeroU8::new(depth);
         self
     }
 
+    #[must_use]
     pub fn w_time(mut self, w_time: u64) -> Self {
         self.w_time = NonZeroU64::new(w_time);
         self
     }
 
+    #[must_use]
     pub fn b_time(mut self, b_time: u64) -> Self {
         self.b_time = NonZeroU64::new(b_time);
         self
@@ -216,11 +241,13 @@ impl Limits {
         self.b_time = NonZeroU64::new(b_time);
     }
 
+    #[must_use]
     pub fn w_inc(mut self, w_inc: u64) -> Self {
         self.w_inc = NonZeroU64::new(w_inc);
         self
     }
 
+    #[must_use]
     pub fn b_inc(mut self, b_inc: u64) -> Self {
         self.b_inc = NonZeroU64::new(b_inc);
         self
