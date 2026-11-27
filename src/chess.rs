@@ -194,7 +194,7 @@ impl Default for Board {
 }
 
 impl Board {
-    fn from_fen_board(fen_board: &str) -> Option<Board> {
+    pub fn from_fen_board(fen_board: &str) -> Option<Board> {
         let rows = fen_board.split('/').rev().flat_map(|x| x.chars());
 
         let mut vec = Vec::new();
@@ -213,7 +213,7 @@ impl Board {
         Some(Board(b))
     }
 
-    fn into_fen_board(self) -> String {
+    pub fn into_fen_board(self) -> String {
         let mut str = String::new();
 
         for y in (0..8).rev() {

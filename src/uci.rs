@@ -5,8 +5,8 @@ use std::num::{NonZeroU8, NonZeroU64};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender};
-use crate::chess::Pos;
-use crate::{Game, chess::Promotion};
+use crate::chess::{Game, Pos};
+use crate::chess::Promotion;
 use std::time::{Duration, Instant};
 
 use std::fmt::Write as _;

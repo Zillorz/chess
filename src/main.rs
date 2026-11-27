@@ -1,8 +1,8 @@
 #![warn(clippy::pedantic)]
 #![windows_subsystem = "windows"]
 
-pub mod chess;
-pub mod uci;
+mod chess;
+mod uci;
 
 use macroquad::audio::{Sound, load_sound, play_sound_once};
 use macroquad::{Error, hash};
