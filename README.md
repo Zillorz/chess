@@ -1,4 +1,5 @@
 # Zillorz - Chess
+[![Rust](https://github.com/Zillorz/chess/actions/workflows/rust.yml/badge.svg)](https://github.com/Zillorz/chess/actions/workflows/rust.yml)
 ## A fully customizable chess gui
 
 textures and sounds are pulled from assets/
